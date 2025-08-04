@@ -1,0 +1,684 @@
+{
+  "info": {
+    "name": "Flask Analytics API",
+    "description": "Comprehensive data analysis API with statistical analysis, visualization, and data processing capabilities",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "datasetId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Basic",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Check if the Flask backend service is healthy and running"
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"status\": \"healthy\", \"service\": \"flask-backend\"}"
+            }
+          ]
+        },
+        {
+          "name": "Hello",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/hello?name=DataScientist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "hello"],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "DataScientist"
+                }
+              ]
+            },
+            "description": "Simple hello endpoint with optional name parameter"
+          }
+        },
+        {
+          "name": "Get Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Get list of sample users"
+          }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Johnson\",\n  \"email\": \"alice@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Create a new user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dataset Management",
+      "item": [
+        {
+          "name": "Upload Dataset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set(\"datasetId\", jsonData.dataset_id);",
+                  "    console.log(\"Dataset ID saved: \" + jsonData.dataset_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "data/sales_data.csv",
+                  "description": "CSV, JSON, Excel, or Parquet file"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "upload"]
+            },
+            "description": "Upload a dataset file (CSV, JSON, Excel, Parquet). Maximum size: 100MB"
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"dataset_id\": \"123e4567-e89b-12d3-a456-426614174000\",\n  \"metadata\": {\n    \"id\": \"123e4567-e89b-12d3-a456-426614174000\",\n    \"name\": \"sales_data.csv\",\n    \"row_count\": 1000,\n    \"columns\": [\n      {\n        \"name\": \"date\",\n        \"dtype\": \"datetime\",\n        \"missing_count\": 0,\n        \"unique_values\": 365\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List All Datasets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets"]
+            },
+            "description": "Get list of all uploaded datasets with their metadata"
+          }
+        },
+        {
+          "name": "Preview Dataset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/preview?rows=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "preview"],
+              "query": [
+                {
+                  "key": "rows",
+                  "value": "10",
+                  "description": "Number of rows to preview (default: 10)"
+                }
+              ]
+            },
+            "description": "Preview first N rows of a dataset. Response is cached for 5 minutes."
+          }
+        },
+        {
+          "name": "Delete Dataset",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}"]
+            },
+            "description": "Delete a dataset and clear its cache"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Statistical Analysis",
+      "item": [
+        {
+          "name": "Descriptive Statistics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"columns\": [\"total_sales\", \"quantity\", \"unit_price\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/statistics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "statistics"]
+            },
+            "description": "Get descriptive statistics including summary, correlations, skewness, kurtosis, and outliers"
+          },
+          "response": [
+            {
+              "name": "Success",
+              "body": "{\n  \"summary\": {\n    \"total_sales\": {\n      \"mean\": 8863.34,\n      \"std\": 7526.87,\n      \"min\": 100.0,\n      \"max\": 50000.0,\n      \"outliers_count\": 12,\n      \"outliers_percentage\": 1.2\n    }\n  },\n  \"correlation_matrix\": {},\n  \"skewness\": {},\n  \"kurtosis\": {},\n  \"missing_values\": {},\n  \"data_types\": {}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Correlation Analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"pearson\",\n  \"threshold\": 0.5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/correlation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "correlation"]
+            },
+            "description": "Calculate correlation matrix. Methods: pearson, spearman, kendall"
+          }
+        },
+        {
+          "name": "Linear Regression",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"total_sales\",\n  \"features\": [\"quantity\", \"unit_price\", \"discount_percent\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/regression",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "regression"]
+            },
+            "description": "Perform linear regression analysis with R², MSE, RMSE, and coefficients"
+          }
+        },
+        {
+          "name": "K-Means Clustering",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"features\": [\"age\", \"income\", \"spending_score\"],\n  \"n_clusters\": 4\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/clustering",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "clustering"]
+            },
+            "description": "Perform K-Means clustering with elbow method and silhouette scores"
+          }
+        },
+        {
+          "name": "PCA Analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"features\": [\"sepal length (cm)\", \"sepal width (cm)\", \"petal length (cm)\", \"petal width (cm)\"],\n  \"n_components\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/pca",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "pca"]
+            },
+            "description": "Principal Component Analysis for dimensionality reduction"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Visualizations",
+      "item": [
+        {
+          "name": "Create Histogram",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"histogram\",\n  \"config\": {\n    \"column\": \"total_sales\",\n    \"bins\": 30\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a histogram showing distribution of values"
+          }
+        },
+        {
+          "name": "Create Scatter Plot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"scatter\",\n  \"config\": {\n    \"x_col\": \"unit_price\",\n    \"y_col\": \"total_sales\",\n    \"color_col\": \"category\",\n    \"size_col\": \"quantity\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a scatter plot with optional color and size dimensions"
+          }
+        },
+        {
+          "name": "Create Line Chart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"line\",\n  \"config\": {\n    \"x_col\": \"date\",\n    \"y_cols\": [\"total_sales\", \"quantity\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a line chart for time series data"
+          }
+        },
+        {
+          "name": "Create Bar Chart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"bar\",\n  \"config\": {\n    \"x_col\": \"category\",\n    \"y_col\": \"total_sales\",\n    \"orientation\": \"v\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a bar chart (vertical or horizontal)"
+          }
+        },
+        {
+          "name": "Create Box Plot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"box\",\n  \"config\": {\n    \"columns\": [\"spending_score\", \"age\"],\n    \"group_by\": \"gender\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create box plots to show quartiles and outliers"
+          }
+        },
+        {
+          "name": "Create Heatmap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"heatmap\",\n  \"config\": {\n    \"columns\": [\"quantity\", \"unit_price\", \"total_sales\", \"discount_percent\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a correlation heatmap"
+          }
+        },
+        {
+          "name": "Create Pie Chart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pie\",\n  \"config\": {\n    \"values_col\": \"total_sales\",\n    \"names_col\": \"category\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a pie chart with donut style"
+          }
+        },
+        {
+          "name": "Create 3D Scatter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"3d_scatter\",\n  \"config\": {\n    \"x_col\": \"age\",\n    \"y_col\": \"income\",\n    \"z_col\": \"spending_score\",\n    \"color_col\": \"loyalty_tier\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a 3D scatter plot"
+          }
+        },
+        {
+          "name": "Create Violin Plot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"violin\",\n  \"config\": {\n    \"column\": \"total_sales\",\n    \"group_by\": \"region\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/visualize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "visualize"]
+            },
+            "description": "Create a violin plot showing distribution shape"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Data Processing",
+      "item": [
+        {
+          "name": "Process Data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.new_dataset_id) {",
+                  "        pm.collectionVariables.set(\"datasetId\", jsonData.new_dataset_id);",
+                  "        console.log(\"New processed dataset ID: \" + jsonData.new_dataset_id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"type\": \"clean\",\n      \"options\": {\n        \"drop_na\": false,\n        \"fill_na\": 0,\n        \"drop_duplicates\": true,\n        \"normalize\": \"minmax\"\n      }\n    },\n    {\n      \"type\": \"filter\",\n      \"filters\": [\n        {\n          \"column\": \"total_sales\",\n          \"operator\": \"gt\",\n          \"value\": 1000\n        },\n        {\n          \"column\": \"region\",\n          \"operator\": \"in\",\n          \"value\": [\"North\", \"South\"]\n        }\n      ]\n    },\n    {\n      \"type\": \"aggregate\",\n      \"group_by\": [\"category\", \"region\"],\n      \"aggregations\": {\n        \"total_sales\": [\"sum\", \"mean\"],\n        \"quantity\": [\"sum\", \"max\"]\n      }\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/process",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "process"]
+            },
+            "description": "Apply data transformations: clean, filter, aggregate. Creates a new dataset."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Export",
+      "item": [
+        {
+          "name": "Export as CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/export?format=csv",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "export"],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv",
+                  "description": "Export format: csv, json, excel"
+                }
+              ]
+            },
+            "description": "Export dataset as CSV file"
+          }
+        },
+        {
+          "name": "Export as JSON",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/export?format=json",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "export"],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "Export dataset as JSON"
+          }
+        },
+        {
+          "name": "Export as Excel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/datasets/{{datasetId}}/export?format=excel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "datasets", "{{datasetId}}", "export"],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "excel"
+                }
+              ]
+            },
+            "description": "Export dataset as Excel file"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cache Management",
+      "item": [
+        {
+          "name": "Get Cache Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/cache/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "cache", "stats"]
+            },
+            "description": "Get cache statistics including size, TTL, and timestamps"
+          }
+        },
+        {
+          "name": "Clear Cache",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/cache/clear",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "cache", "clear"]
+            },
+            "description": "Clear all cached responses"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Log response time",
+          "console.log(\"Response time: \" + pm.response.responseTime + \"ms\");",
+          "",
+          "// Check for errors",
+          "if (pm.response.code >= 400) {",
+          "    console.error(\"Error: \" + pm.response.code + \" - \" + pm.response.status);",
+          "}"
+        ]
+      }
+    }
+  ]
+}

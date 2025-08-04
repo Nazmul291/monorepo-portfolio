@@ -1,0 +1,19 @@
+{
+  "datasets": {
+    "sales_data.csv": {
+      "rows": 1000,
+      "columns": 13,
+      "description": "Synthetic sales transactions data with products, customers, and regions"
+    },
+    "customer_data.csv": {
+      "rows": 500,
+      "columns": 12,
+      "description": "Customer demographics and behavior data"
+    },
+    "iris_data.csv": {
+      "rows": 150,
+      "columns": 6,
+      "description": "Classic Iris flower dataset for classification"
+    }
+  }
+}
